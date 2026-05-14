@@ -1,0 +1,2095 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Voyage — Trip Planner</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='82' font-size='82'%3E%F0%9F%A7%B3%3C/text%3E%3C/svg%3E" />
+<style>
+  /* ---------- Reset & tokens ---------- */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #FAF7F2;
+    --surface: #FFFFFF;
+    --surface-2: #F4EFE8;
+    --surface-3: #ECE5D8;
+    --border: #E5DFD5;
+    --border-strong: #CFC6B5;
+    --text: #1B2A2E;
+    --text-muted: #6B7A7F;
+    --primary: #0F766E;
+    --primary-dark: #0B5E58;
+    --primary-soft: #CCFBF1;
+    --accent: #F59E0B;
+    --danger: #DC2626;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,.05), 0 0 0 1px rgba(20,30,40,.04);
+    --shadow-md: 0 8px 28px rgba(15,23,42,.08), 0 2px 8px rgba(15,23,42,.04);
+    --radius: 14px;
+    --radius-sm: 8px;
+
+    --c-flight:    #2563EB;
+    --c-lodging:   #7C3AED;
+    --c-transport: #475569;
+    --c-activity:  #16A34A;
+    --c-food:      #EA580C;
+    --c-note:      #0F766E;
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14.5px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; border: none; background: none; }
+  input, select, textarea { font: inherit; color: inherit; }
+  a { color: var(--primary); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .hidden { display: none !important; }
+
+  /* ---------- App layout ---------- */
+  .app {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    min-height: 100vh;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    background: linear-gradient(180deg, #0F2A2E 0%, #0B5E58 100%);
+    color: #E6F4F1;
+    padding: 22px 16px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 6px 16px;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  .brand-mark {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #FCD34D, #F59E0B);
+    display: grid; place-items: center;
+    font-size: 20px;
+    box-shadow: 0 4px 16px rgba(245,158,11,.35);
+  }
+  .brand-name { font-weight: 700; font-size: 17px; letter-spacing: .2px; }
+  .brand-tag { font-size: 11.5px; color: #9DC9C2; margin-top: 1px; }
+
+  .nav-section-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: #7FB1AA;
+    padding: 0 8px 4px;
+  }
+  .nav { display: flex; flex-direction: column; gap: 2px; }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 9px;
+    color: #CDE6E2;
+    font-size: 14px;
+    text-align: left;
+    width: 100%;
+    transition: background .15s ease, color .15s ease;
+  }
+  .nav-item:hover { background: rgba(255,255,255,.06); color: #fff; }
+  .nav-item.active {
+    background: rgba(252,211,77,.16);
+    color: #FFF6DC;
+    box-shadow: inset 0 0 0 1px rgba(252,211,77,.25);
+  }
+  .nav-item .ico { font-size: 16px; width: 20px; text-align: center; }
+  .nav-item .count {
+    margin-left: auto;
+    font-size: 11.5px;
+    background: rgba(255,255,255,.08);
+    padding: 1px 7px;
+    border-radius: 999px;
+    color: #DDEAE7;
+  }
+  .sidebar-foot {
+    margin-top: auto;
+    font-size: 11.5px;
+    color: #7FB1AA;
+    padding: 10px 8px 0;
+    border-top: 1px solid rgba(255,255,255,.08);
+  }
+  .sidebar-foot kbd {
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.12);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 10.5px;
+    color: #E6F4F1;
+  }
+
+  /* ---------- Main area ---------- */
+  .main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  /* Trip header / cover */
+  .cover {
+    position: relative;
+    padding: 26px 36px 18px;
+    background:
+      radial-gradient(900px 320px at 12% -10%, rgba(204,251,241,.55), transparent 60%),
+      radial-gradient(900px 380px at 100% 0%, rgba(254,215,170,.45), transparent 55%),
+      linear-gradient(180deg, #FBF8F2 0%, #F6F1E7 100%);
+    border-bottom: 1px solid var(--border);
+  }
+  .cover-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+  }
+  .cover-emoji {
+    width: 72px; height: 72px;
+    border-radius: 18px;
+    background: var(--surface);
+    display: grid; place-items: center;
+    font-size: 40px;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+  .cover-main { flex: 1; min-width: 0; }
+  .cover-title {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -.3px;
+    outline: none;
+    border-radius: 6px;
+    padding: 2px 4px;
+    margin: -2px -4px 4px;
+  }
+  .cover-title:focus { background: rgba(255,255,255,.7); box-shadow: 0 0 0 2px var(--primary-soft); }
+  .cover-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 18px;
+    color: var(--text-muted);
+    font-size: 13.5px;
+  }
+  .meta-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    color: var(--text);
+    font-size: 13px;
+  }
+  .meta-chip input[type="date"] {
+    border: none; background: transparent; padding: 0;
+    color: var(--text); font-size: 13px;
+  }
+  .meta-chip .ico { font-size: 13px; }
+
+  .destinations {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .dest-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px 6px 12px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    box-shadow: var(--shadow-sm);
+    font-size: 13px;
+  }
+  .dest-chip .arrow { color: var(--text-muted); font-size: 12px; }
+  .dest-chip .x {
+    color: var(--text-muted);
+    padding: 0 2px;
+    border-radius: 50%;
+    font-size: 12px;
+  }
+  .dest-chip .x:hover { color: var(--danger); }
+
+  .traveler-stack {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+  }
+  .avatar {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    border: 2px solid var(--bg);
+    box-shadow: var(--shadow-sm);
+    margin-left: -8px;
+    cursor: default;
+  }
+  .avatar.add {
+    background: var(--surface);
+    color: var(--text-muted);
+    border-style: dashed;
+    border-color: var(--border-strong);
+    cursor: pointer;
+  }
+  .avatar.add:hover { color: var(--primary); border-color: var(--primary); }
+
+  /* Cover summary editable */
+  .cover-summary {
+    margin-top: 14px;
+    color: var(--text-muted);
+    font-size: 13.5px;
+    max-width: 760px;
+    border-radius: 6px;
+    padding: 4px 6px;
+    margin-left: -6px;
+    outline: none;
+  }
+  .cover-summary:focus { background: rgba(255,255,255,.7); box-shadow: 0 0 0 2px var(--primary-soft); color: var(--text); }
+  .cover-summary[data-empty="true"]::before {
+    content: attr(data-placeholder);
+    color: #B8B0A0;
+  }
+
+  /* ---------- View tabs ---------- */
+  .view-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 0 36px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    overflow-x: auto;
+  }
+  .view-tab {
+    padding: 12px 14px 12px;
+    color: var(--text-muted);
+    font-size: 13.5px;
+    font-weight: 500;
+    position: relative;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .view-tab:hover { color: var(--text); }
+  .view-tab.active { color: var(--primary); }
+  .view-tab.active::after {
+    content: '';
+    position: absolute;
+    left: 8px; right: 8px; bottom: -1px;
+    height: 2px;
+    background: var(--primary);
+    border-radius: 2px;
+  }
+  .view-tab .pill {
+    background: var(--surface-2);
+    color: var(--text-muted);
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 999px;
+  }
+  .view-tab.active .pill { background: var(--primary-soft); color: var(--primary-dark); }
+
+  /* ---------- View bodies ---------- */
+  .view {
+    padding: 24px 36px 80px;
+  }
+  .view-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .view-header h2 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -.2px;
+  }
+  .view-header .sub { color: var(--text-muted); font-size: 13px; }
+  .view-actions { margin-left: auto; display: flex; gap: 8px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: var(--shadow-sm);
+    transition: background .12s, border-color .12s, transform .04s;
+  }
+  .btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .btn.primary:hover { background: var(--primary-dark); }
+  .btn.ghost {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .btn.ghost:hover { background: var(--surface-2); }
+  .btn.sm { padding: 5px 9px; font-size: 12.5px; }
+  .btn.danger { color: var(--danger); }
+  .btn.danger:hover { background: #FEF2F2; border-color: #FCA5A5; }
+
+  /* ---------- Itinerary view ---------- */
+  .day-strip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 12px;
+    margin-bottom: 18px;
+    border-bottom: 1px dashed var(--border);
+  }
+  .day-pill {
+    flex-shrink: 0;
+    min-width: 84px;
+    padding: 10px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: transform .08s, border-color .12s;
+  }
+  .day-pill:hover { border-color: var(--primary); }
+  .day-pill.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .day-pill.active .day-pill-sub { color: #B5E5DF; }
+  .day-pill-num { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); }
+  .day-pill.active .day-pill-num { color: #B5E5DF; }
+  .day-pill-date { font-size: 18px; font-weight: 700; line-height: 1.1; margin-top: 2px; }
+  .day-pill-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+
+  .itin-grid {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 24px;
+  }
+  @media (max-width: 1100px) { .itin-grid { grid-template-columns: 1fr; } }
+
+  .day-block { margin-bottom: 22px; }
+  .day-block-header {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .day-block-title { font-size: 16px; font-weight: 700; letter-spacing: -.1px; }
+  .day-block-date { color: var(--text-muted); font-size: 13px; }
+  .day-block-add {
+    margin-left: auto;
+    color: var(--primary);
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+  .day-block-add:hover { text-decoration: underline; }
+
+  .item {
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    gap: 14px;
+    align-items: center;
+    padding: 12px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 8px;
+    position: relative;
+    transition: transform .06s, box-shadow .12s, border-color .12s;
+  }
+  .item:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-md);
+  }
+  .item-time {
+    text-align: right;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    font-size: 12.5px;
+    line-height: 1.25;
+  }
+  .item-time strong { color: var(--text); font-weight: 600; font-size: 13px; }
+  .item-icon {
+    width: 36px; height: 36px;
+    border-radius: 9px;
+    display: grid; place-items: center;
+    font-size: 17px;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .item-body { min-width: 0; }
+  .item-title {
+    font-weight: 600;
+    font-size: 14.5px;
+    margin-bottom: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .item-meta {
+    color: var(--text-muted);
+    font-size: 12.5px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: center;
+  }
+  .item-meta .dot { width: 3px; height: 3px; background: currentColor; border-radius: 50%; opacity: .4; }
+  .item-meta .traveler-mini {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    display: inline-grid; place-items: center;
+    font-size: 10px;
+    color: #fff;
+    font-weight: 600;
+    margin-left: -4px;
+    border: 1.5px solid var(--surface);
+  }
+  .item-end { display: flex; align-items: center; gap: 6px; }
+  .item-cost {
+    font-variant-numeric: tabular-nums;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    background: var(--surface-2);
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+  .item-actions { opacity: 0; transition: opacity .12s; display: flex; gap: 4px; }
+  .item:hover .item-actions { opacity: 1; }
+  .icon-btn {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    display: grid; place-items: center;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+  .icon-btn:hover { background: var(--surface-2); color: var(--text); }
+  .icon-btn.danger:hover { background: #FEF2F2; color: var(--danger); }
+
+  .item.flight    .item-icon { background: var(--c-flight); }
+  .item.lodging   .item-icon { background: var(--c-lodging); }
+  .item.transport .item-icon { background: var(--c-transport); }
+  .item.activity  .item-icon { background: var(--c-activity); }
+  .item.food      .item-icon { background: var(--c-food); }
+  .item.note      .item-icon { background: var(--c-note); }
+
+  .empty-day {
+    border: 1.5px dashed var(--border-strong);
+    border-radius: var(--radius);
+    padding: 20px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+  .empty-day button { color: var(--primary); font-weight: 500; }
+
+  /* ---------- Right rail (itinerary side) ---------- */
+  .rail-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 14px;
+  }
+  .rail-card h3 {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text);
+  }
+  .rail-card h3 .ico { font-size: 13px; }
+  .rail-card .muted { color: var(--text-muted); font-size: 12.5px; }
+  .day-summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 0;
+    font-size: 13px;
+    border-top: 1px dashed var(--border);
+  }
+  .day-summary-row:first-of-type { border-top: none; }
+
+  .checklist { display: flex; flex-direction: column; gap: 6px; }
+  .checklist-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  .checklist-item input { accent-color: var(--primary); }
+  .checklist-item input:checked + label { color: var(--text-muted); text-decoration: line-through; }
+  .checklist-item label { flex: 1; cursor: pointer; }
+  .checklist-item button { color: var(--text-muted); opacity: 0; }
+  .checklist-item:hover button { opacity: 1; }
+
+  /* ---------- Map view ---------- */
+  .map-grid {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 22px;
+  }
+  @media (max-width: 1100px) { .map-grid { grid-template-columns: 1fr; } }
+  .map-canvas {
+    background:
+      linear-gradient(180deg, #E6F4F1, #F8F4EB);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    min-height: 460px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+  .map-canvas::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image:
+      radial-gradient(rgba(15,118,110,.08) 1px, transparent 1px);
+    background-size: 22px 22px;
+    pointer-events: none;
+  }
+  .map-route {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .map-stop {
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    gap: 12px;
+    align-items: stretch;
+  }
+  .map-pin-col { display: flex; flex-direction: column; align-items: center; }
+  .map-pin {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    display: grid; place-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(15,118,110,.35);
+    z-index: 1;
+  }
+  .map-line {
+    flex: 1;
+    width: 2px;
+    background: repeating-linear-gradient(180deg, var(--primary) 0 5px, transparent 5px 10px);
+    margin: 2px 0;
+  }
+  .map-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    box-shadow: var(--shadow-sm);
+    flex: 1;
+  }
+  .map-card-title { font-weight: 600; font-size: 14px; }
+  .map-card-meta { color: var(--text-muted); font-size: 12.5px; margin-top: 2px; }
+  .map-legend {
+    display: flex; gap: 12px; flex-wrap: wrap;
+    color: var(--text-muted);
+    font-size: 12px;
+    margin-top: 14px;
+  }
+  .map-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  /* ---------- Wishlist ---------- */
+  .wishlist-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
+  }
+  .wish-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .wish-card-top { display: flex; align-items: center; gap: 8px; }
+  .wish-tag {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .4px;
+  }
+  .wish-card h4 { font-size: 14.5px; font-weight: 600; }
+  .wish-loc { color: var(--text-muted); font-size: 12.5px; }
+  .wish-notes { color: var(--text); font-size: 13px; }
+  .wish-actions { display: flex; gap: 6px; margin-top: auto; padding-top: 6px; border-top: 1px dashed var(--border); align-items: center; }
+  .wish-votes { display: flex; align-items: center; }
+  .wish-vote {
+    display: inline-grid; place-items: center;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    margin-left: -5px;
+    border: 1.5px solid var(--surface);
+  }
+  .wish-vote-add {
+    margin-left: 4px;
+    color: var(--text-muted);
+    font-size: 11px;
+  }
+
+  /* ---------- Budget ---------- */
+  .budget-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 22px;
+  }
+  @media (max-width: 1100px) { .budget-grid { grid-template-columns: 1fr; } }
+  .budget-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow-sm);
+  }
+  .budget-total {
+    display: flex; align-items: baseline; gap: 12px;
+    margin-bottom: 14px;
+  }
+  .budget-total .num { font-size: 30px; font-weight: 700; letter-spacing: -.5px; }
+  .budget-total .label { color: var(--text-muted); font-size: 13px; }
+  .cat-bar {
+    margin-bottom: 12px;
+  }
+  .cat-bar-row {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .cat-bar-row .left { display: flex; align-items: center; gap: 6px; }
+  .cat-bar-track {
+    height: 8px;
+    background: var(--surface-2);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .cat-bar-fill { height: 100%; border-radius: 999px; transition: width .4s ease; }
+
+  .split-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 0;
+    border-top: 1px dashed var(--border);
+    font-size: 13px;
+  }
+  .split-row:first-of-type { border-top: none; }
+  .split-name { flex: 1; display: flex; align-items: center; gap: 8px; }
+  .split-amt { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .split-amt.owe { color: var(--danger); }
+  .split-amt.get { color: var(--primary); }
+
+  /* ---------- Travelers ---------- */
+  .traveler-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+  }
+  .traveler-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    gap: 14px;
+  }
+  .traveler-card .avatar { margin: 0; width: 46px; height: 46px; font-size: 16px; border-width: 0; box-shadow: none; }
+  .traveler-info { flex: 1; min-width: 0; }
+  .traveler-name { font-weight: 600; font-size: 15px; }
+  .traveler-role { color: var(--text-muted); font-size: 12.5px; margin-top: 2px; }
+  .traveler-detail { color: var(--text-muted); font-size: 12.5px; margin-top: 8px; }
+  .traveler-detail strong { color: var(--text); font-weight: 500; }
+
+  /* ---------- Documents ---------- */
+  .doc-list {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+  .doc-row {
+    display: grid;
+    grid-template-columns: 36px 2fr 1fr 1fr auto;
+    gap: 14px;
+    align-items: center;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    font-size: 13.5px;
+  }
+  .doc-row:first-child { border-top: none; }
+  .doc-row.head {
+    background: var(--surface-2);
+    color: var(--text-muted);
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    font-weight: 600;
+  }
+  .doc-icon {
+    width: 30px; height: 30px;
+    border-radius: 8px;
+    display: grid; place-items: center;
+    font-size: 14px;
+    color: #fff;
+  }
+  .doc-row code {
+    background: var(--surface-2);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: ui-monospace, Menlo, monospace;
+  }
+
+  /* ---------- Modal ---------- */
+  dialog#modal {
+    border: none;
+    background: transparent;
+    padding: 0;
+    max-width: 540px;
+    width: 92vw;
+  }
+  dialog#modal::backdrop { background: rgba(15,23,42,.45); backdrop-filter: blur(4px); }
+  .modal-card {
+    background: var(--surface);
+    border-radius: 16px;
+    box-shadow: 0 30px 80px rgba(15,23,42,.25), 0 4px 12px rgba(15,23,42,.08);
+    overflow: hidden;
+  }
+  .modal-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .modal-header h3 { font-size: 15px; font-weight: 600; flex: 1; }
+  .modal-body { padding: 18px 20px; max-height: 70vh; overflow-y: auto; }
+  .modal-foot {
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+    background: var(--surface-2);
+    display: flex; gap: 8px; justify-content: flex-end;
+  }
+
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    margin-bottom: 5px;
+  }
+  .field input[type="text"],
+  .field input[type="date"],
+  .field input[type="time"],
+  .field input[type="number"],
+  .field input[type="email"],
+  .field input[type="url"],
+  .field select,
+  .field textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: #FBFAF7;
+    transition: border-color .12s, box-shadow .12s, background .12s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: #fff;
+    box-shadow: 0 0 0 3px var(--primary-soft);
+  }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .type-picker { display: grid; grid-template-columns: repeat(6,1fr); gap: 6px; }
+  .type-pick {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 4px;
+    text-align: center;
+    background: #FBFAF7;
+    font-size: 11px;
+    color: var(--text-muted);
+    transition: all .1s;
+  }
+  .type-pick .ico { display: block; font-size: 18px; margin-bottom: 2px; }
+  .type-pick:hover { border-color: var(--border-strong); }
+  .type-pick.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-dark); font-weight: 600; }
+
+  .traveler-pick { display: flex; gap: 6px; flex-wrap: wrap; }
+  .traveler-pick label {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 10px 5px 5px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    font-size: 12.5px;
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .traveler-pick label.checked { background: var(--primary-soft); border-color: var(--primary); }
+  .traveler-pick label .avatar { width: 22px; height: 22px; font-size: 10px; margin: 0; border-width: 0; box-shadow: none; }
+  .traveler-pick input { display: none; }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed;
+    bottom: 18px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #1B2A2E;
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    box-shadow: var(--shadow-md);
+    opacity: 0;
+    pointer-events: none;
+    transition: all .2s ease;
+    z-index: 1000;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Responsive collapse of sidebar on small screens */
+  @media (max-width: 880px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .cover, .view-tabs, .view { padding-left: 18px; padding-right: 18px; }
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <!-- ================= SIDEBAR ================= -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">🧳</div>
+        <div>
+          <div class="brand-name">Voyage</div>
+          <div class="brand-tag">Plan trips, together</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-section-label">Trip</div>
+        <div class="nav" id="nav-views"></div>
+      </div>
+
+      <div>
+        <div class="nav-section-label">My trips</div>
+        <div class="nav">
+          <button class="nav-item active"><span class="ico">🗾</span><span>Tokyo &amp; Kyoto</span></button>
+          <button class="nav-item"><span class="ico">🏔️</span><span>Patagonia loop</span></button>
+          <button class="nav-item"><span class="ico">➕</span><span>New trip</span></button>
+        </div>
+      </div>
+
+      <div class="sidebar-foot">
+        Press <kbd>N</kbd> to add a new item, <kbd>1–6</kbd> to switch views.
+        <br><br>Saved locally in this browser.
+      </div>
+    </aside>
+
+    <!-- ================= MAIN ================= -->
+    <main class="main">
+      <!-- Trip cover / header -->
+      <header class="cover">
+        <div class="cover-row">
+          <button class="cover-emoji" id="cover-emoji" title="Click to change emoji">🗾</button>
+          <div class="cover-main">
+            <h1 class="cover-title" id="trip-title" contenteditable="true" spellcheck="false"></h1>
+            <div class="cover-meta">
+              <span class="meta-chip">
+                <span class="ico">📅</span>
+                <input type="date" id="trip-start" />
+                <span style="color: var(--text-muted)">→</span>
+                <input type="date" id="trip-end" />
+              </span>
+              <span class="meta-chip" id="duration-chip"><span class="ico">⏳</span><span id="duration-text">—</span></span>
+              <span class="meta-chip" id="dest-count-chip"><span class="ico">📍</span><span id="dest-count-text">—</span></span>
+              <div class="traveler-stack" id="traveler-stack"></div>
+            </div>
+            <div class="destinations" id="destinations"></div>
+            <div
+              class="cover-summary"
+              id="cover-summary"
+              contenteditable="true"
+              spellcheck="false"
+              data-placeholder="Add a quick description of this trip — vibe, must-dos, who decided what…"
+            ></div>
+          </div>
+        </div>
+      </header>
+
+      <!-- View tabs -->
+      <nav class="view-tabs" id="view-tabs"></nav>
+
+      <!-- ============== VIEWS ============== -->
+      <section id="view-itinerary" class="view">
+        <div class="view-header">
+          <div>
+            <h2>Itinerary</h2>
+            <div class="sub">Your trip, day by day. Click a day to jump.</div>
+          </div>
+          <div class="view-actions">
+            <button class="btn ghost sm" id="btn-collapse-days">Show all days</button>
+            <button class="btn primary sm" id="btn-add-item"><span>＋</span> Add to itinerary</button>
+          </div>
+        </div>
+
+        <div class="day-strip" id="day-strip"></div>
+
+        <div class="itin-grid">
+          <div id="itin-days"></div>
+          <div>
+            <div class="rail-card">
+              <h3><span class="ico">🧭</span>Day at a glance</h3>
+              <div id="day-summary"></div>
+            </div>
+            <div class="rail-card">
+              <h3><span class="ico">✅</span>Pre-trip checklist</h3>
+              <div class="checklist" id="checklist"></div>
+              <div style="display:flex;gap:6px;margin-top:8px;">
+                <input type="text" id="checklist-input" placeholder="Add a to-do…" style="flex:1;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:#FBFAF7;font-size:13px;" />
+                <button class="btn sm" id="checklist-add">Add</button>
+              </div>
+            </div>
+            <div class="rail-card">
+              <h3><span class="ico">💡</span>Tips for this trip</h3>
+              <div class="muted" id="tips-text"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-map" class="view hidden">
+        <div class="view-header">
+          <div>
+            <h2>Route &amp; map</h2>
+            <div class="sub">Destinations in order. Drag-and-drop coming soon.</div>
+          </div>
+          <div class="view-actions">
+            <button class="btn sm" id="btn-add-dest"><span>＋</span> Add destination</button>
+          </div>
+        </div>
+        <div class="map-grid">
+          <div class="map-canvas">
+            <div class="map-route" id="map-route"></div>
+            <div class="map-legend">
+              <span><span class="swatch" style="background:var(--c-flight)"></span>Flight</span>
+              <span><span class="swatch" style="background:var(--c-lodging)"></span>Lodging</span>
+              <span><span class="swatch" style="background:var(--c-transport)"></span>Transport</span>
+              <span><span class="swatch" style="background:var(--c-activity)"></span>Activity</span>
+              <span><span class="swatch" style="background:var(--c-food)"></span>Food</span>
+            </div>
+          </div>
+          <div>
+            <div class="rail-card">
+              <h3><span class="ico">🛬</span>Trip flow</h3>
+              <div id="map-flow"></div>
+            </div>
+            <div class="rail-card">
+              <h3><span class="ico">📌</span>Pinned places</h3>
+              <div class="muted" id="map-pinned"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-wishlist" class="view hidden">
+        <div class="view-header">
+          <div>
+            <h2>Wishlist</h2>
+            <div class="sub">Ideas the group is considering. Vote, then promote into the itinerary.</div>
+          </div>
+          <div class="view-actions">
+            <button class="btn primary sm" id="btn-add-wish"><span>＋</span> Add idea</button>
+          </div>
+        </div>
+        <div class="wishlist-grid" id="wishlist-grid"></div>
+      </section>
+
+      <section id="view-budget" class="view hidden">
+        <div class="view-header">
+          <div>
+            <h2>Budget</h2>
+            <div class="sub">Planned spend by category and per-traveler split.</div>
+          </div>
+        </div>
+        <div class="budget-grid">
+          <div class="budget-card">
+            <div class="budget-total">
+              <div class="num" id="budget-total">$0</div>
+              <div class="label" id="budget-per-person">— per traveler</div>
+            </div>
+            <div id="budget-cats"></div>
+          </div>
+          <div class="budget-card">
+            <h3 style="font-size:14px;font-weight:600;margin-bottom:10px;">Who owes whom</h3>
+            <div id="budget-split"></div>
+            <p class="muted" style="color:var(--text-muted);font-size:12px;margin-top:10px;">
+              Items split equally among everyone listed under <em>Split with</em>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-travelers" class="view hidden">
+        <div class="view-header">
+          <div>
+            <h2>Travelers</h2>
+            <div class="sub">Who's coming, plus the things you don't want to forget about each of them.</div>
+          </div>
+          <div class="view-actions">
+            <button class="btn primary sm" id="btn-add-traveler"><span>＋</span> Add traveler</button>
+          </div>
+        </div>
+        <div class="traveler-grid" id="traveler-grid"></div>
+      </section>
+
+      <section id="view-documents" class="view hidden">
+        <div class="view-header">
+          <div>
+            <h2>Reservations &amp; documents</h2>
+            <div class="sub">Confirmation numbers and important refs in one place — TripIt-style.</div>
+          </div>
+          <div class="view-actions">
+            <button class="btn primary sm" id="btn-add-doc"><span>＋</span> Add reservation</button>
+          </div>
+        </div>
+        <div class="doc-list" id="doc-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ================= ITEM MODAL ================= -->
+  <dialog id="modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">Add item</h3>
+        <button class="icon-btn" id="modal-close">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-foot" id="modal-foot"></div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast">Saved</div>
+
+  <script>
+  // =====================================================
+  //  STATE
+  // =====================================================
+  const STORE_KEY = 'voyage_trip_v1';
+  const DEFAULT_TRAVELER_COLORS = ['#0F766E','#F59E0B','#7C3AED','#DC2626','#2563EB','#059669','#DB2777'];
+
+  const ITEM_TYPES = [
+    { key:'flight',    label:'Flight',     icon:'✈️', color:'var(--c-flight)' },
+    { key:'lodging',   label:'Lodging',    icon:'🏨', color:'var(--c-lodging)' },
+    { key:'transport', label:'Transport',  icon:'🚆', color:'var(--c-transport)' },
+    { key:'activity',  label:'Activity',   icon:'🎯', color:'var(--c-activity)' },
+    { key:'food',      label:'Food',       icon:'🍽️', color:'var(--c-food)' },
+    { key:'note',      label:'Note',       icon:'📝', color:'var(--c-note)' },
+  ];
+  const TYPE_BY = Object.fromEntries(ITEM_TYPES.map(t => [t.key, t]));
+
+  const VIEWS = [
+    { key:'itinerary',  label:'Itinerary',  icon:'🗓️' },
+    { key:'map',        label:'Map & route',icon:'🗺️' },
+    { key:'wishlist',   label:'Wishlist',   icon:'⭐' },
+    { key:'budget',     label:'Budget',     icon:'💰' },
+    { key:'travelers',  label:'Travelers',  icon:'👥' },
+    { key:'documents',  label:'Documents',  icon:'📎' },
+  ];
+
+  function uid() { return Math.random().toString(36).slice(2, 10); }
+
+  function defaultState() {
+    const t1 = uid(), t2 = uid(), t3 = uid();
+    return {
+      trip: {
+        name: 'Tokyo & Kyoto',
+        emoji: '🗾',
+        startDate: '2026-06-12',
+        endDate: '2026-06-22',
+        summary: 'A 10-day loop through Tokyo and Kyoto — temples, ramen tours, and one onsen night in Hakone.',
+      },
+      destinations: [
+        { id: uid(), name: 'Tokyo',   country: 'Japan' },
+        { id: uid(), name: 'Hakone',  country: 'Japan' },
+        { id: uid(), name: 'Kyoto',   country: 'Japan' },
+      ],
+      travelers: [
+        { id: t1, name: 'Avery Chen',   role: 'Trip lead',   email: 'avery@example.com', color: DEFAULT_TRAVELER_COLORS[0], notes: 'Vegetarian. Prefers window seats.' },
+        { id: t2, name: 'Jordan Park',  role: 'Photographer',email: 'jordan@example.com',color: DEFAULT_TRAVELER_COLORS[1], notes: 'Bringing the drone — check airspace rules.' },
+        { id: t3, name: 'Sam Rivera',   role: 'Foodie',      email: 'sam@example.com',   color: DEFAULT_TRAVELER_COLORS[2], notes: 'Allergic to shellfish.' },
+      ],
+      items: [
+        { id: uid(), dayIndex: 0, type:'flight',   title:'SFO → HND, ANA 7',         location:'San Francisco → Tokyo Haneda', startTime:'11:30', endTime:'15:45', cost: 980, paidBy: t1, splitWith: [t1,t2,t3], confirmation:'ANA-K9PQ2', notes:'Check in 3h early.' },
+          { id: uid(), dayIndex: 0, type:'lodging',  title:'The Knot Shinjuku',        location:'Nishi-Shinjuku, Tokyo',         startTime:'18:00', endTime:'',      cost: 320, paidBy: t1, splitWith: [t1,t2,t3], confirmation:'KNT-44A1',  notes:'2 rooms, breakfast included.' },
+        { id: uid(), dayIndex: 1, type:'activity', title:'Tsukiji food walk',        location:'Tsukiji Outer Market',          startTime:'08:00', endTime:'10:30', cost: 60,  paidBy: t3, splitWith: [t1,t2,t3], confirmation:'',          notes:'Meet guide at exit A1.' },
+        { id: uid(), dayIndex: 1, type:'food',     title:'Lunch — Afuri ramen',      location:'Ebisu',                         startTime:'12:30', endTime:'13:30', cost: 36,  paidBy: t2, splitWith: [t1,t2,t3], confirmation:'',          notes:'Try the yuzu shio.' },
+        { id: uid(), dayIndex: 1, type:'activity', title:'TeamLab Planets',          location:'Toyosu',                        startTime:'15:00', endTime:'17:30', cost: 42,  paidBy: t1, splitWith: [t1,t2,t3], confirmation:'TLB-998X',  notes:'Wear shorts — water exhibit.' },
+        { id: uid(), dayIndex: 3, type:'transport',title:'Romancecar to Hakone',    location:'Shinjuku → Hakone-Yumoto',      startTime:'09:10', endTime:'10:35', cost: 75,  paidBy: t1, splitWith: [t1,t2,t3], confirmation:'OD-23B',    notes:'Reserved car 4.' },
+        { id: uid(), dayIndex: 3, type:'lodging',  title:'Gora Kadan ryokan',       location:'Hakone',                         startTime:'15:00', endTime:'',      cost: 540, paidBy: t1, splitWith: [t1,t2,t3], confirmation:'GK-2207',   notes:'Kaiseki dinner at 18:30.' },
+        { id: uid(), dayIndex: 5, type:'transport',title:'Shinkansen → Kyoto',      location:'Odawara → Kyoto',               startTime:'10:14', endTime:'12:41', cost: 110, paidBy: t1, splitWith: [t1,t2,t3], confirmation:'JR-7710',   notes:'Reserve right side for Fuji view.' },
+        { id: uid(), dayIndex: 5, type:'lodging',  title:'Machiya near Gion',       location:'Higashiyama, Kyoto',             startTime:'15:00', endTime:'',      cost: 410, paidBy: t1, splitWith: [t1,t2,t3], confirmation:'AB-44KZ',   notes:'Self check-in code via email.' },
+        { id: uid(), dayIndex: 6, type:'activity', title:'Fushimi Inari sunrise',   location:'Fushimi-ku',                    startTime:'06:00', endTime:'09:00', cost: 0,   paidBy: '',  splitWith: [], confirmation:'',          notes:'Train from Gion-Shijo.' },
+        { id: uid(), dayIndex: 7, type:'activity', title:'Arashiyama bamboo + monkey park', location:'Arashiyama', startTime:'09:30', endTime:'14:00', cost: 18, paidBy: t2, splitWith: [t1,t2,t3], confirmation:'', notes:'Bring water.' },
+        { id: uid(), dayIndex: 9, type:'flight',   title:'KIX → SFO, JAL 1',        location:'Osaka Kansai → San Francisco',  startTime:'17:55', endTime:'12:10', cost: 980, paidBy: t1, splitWith: [t1,t2,t3], confirmation:'JL-2200X',  notes:'Day +1 arrival. Allow 3h transfer.' },
+      ],
+      wishlist: [
+        { id: uid(), type:'food',     title:'Nakiryu ramen (Michelin)', location:'Tokyo',  notes:'Notoriously long line — go before 11.', votes:[t2,t3] },
+        { id: uid(), type:'activity', title:'Onsen day at Tenzan',      location:'Hakone', notes:'Public bath, no reservations needed.', votes:[t1] },
+        { id: uid(), type:'activity', title:'Saiho-ji moss garden',     location:'Kyoto',  notes:'Reservation by postcard 2 months ahead.', votes:[t1,t3] },
+        { id: uid(), type:'food',     title:'Pontocho yakitori crawl',  location:'Kyoto',  notes:'Pick 3 stalls, share the bill.', votes:[t1,t2,t3] },
+      ],
+      checklist: [
+        { id: uid(), text: 'Renew passports (>6mo validity)', done: true },
+        { id: uid(), text: 'Buy JR Pass exchange order',      done: true },
+        { id: uid(), text: 'eSIM for data on arrival',         done: false },
+        { id: uid(), text: 'Cash exchange (¥30k each)',        done: false },
+        { id: uid(), text: 'Travel insurance',                  done: false },
+      ],
+      view: 'itinerary',
+      selectedDay: 0,
+      collapseDays: false,
+    };
+  }
+
+  let state = load() || defaultState();
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch { return null; }
+  }
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {}
+  }
+
+  // =====================================================
+  //  HELPERS
+  // =====================================================
+  function el(tag, attrs = {}, ...children) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === 'class') e.className = v;
+      else if (k === 'html') e.innerHTML = v;
+      else if (k === 'style' && typeof v === 'object') Object.assign(e.style, v);
+      else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
+      else if (v === true) e.setAttribute(k, '');
+      else e.setAttribute(k, v);
+    }
+    for (const c of children.flat()) {
+      if (c == null || c === false) continue;
+      e.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    }
+    return e;
+  }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+
+  function daysBetween(a, b) {
+    if (!a || !b) return 0;
+    const A = new Date(a + 'T00:00:00');
+    const B = new Date(b + 'T00:00:00');
+    return Math.max(0, Math.round((B - A) / 86400000)) + 1;
+  }
+  function addDays(dateStr, n) {
+    const d = new Date(dateStr + 'T00:00:00');
+    d.setDate(d.getDate() + n);
+    return d;
+  }
+  function fmtDate(d, opts = { weekday:'short', month:'short', day:'numeric' }) {
+    return new Intl.DateTimeFormat(undefined, opts).format(d);
+  }
+  function fmtMoney(n) {
+    if (n == null || isNaN(n)) return '$0';
+    return n.toLocaleString(undefined, { style:'currency', currency:'USD', maximumFractionDigits:0 });
+  }
+  function travelerById(id) { return state.travelers.find(t => t.id === id); }
+  function initials(name) {
+    return name.split(/\s+/).filter(Boolean).slice(0,2).map(s => s[0].toUpperCase()).join('');
+  }
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => t.classList.remove('show'), 1400);
+  }
+
+  // =====================================================
+  //  RENDER: shell pieces
+  // =====================================================
+  function renderSidebarNav() {
+    const nav = document.getElementById('nav-views');
+    clear(nav);
+    for (const v of VIEWS) {
+      const count = countForView(v.key);
+      nav.append(
+        el('button', {
+          class: 'nav-item' + (state.view === v.key ? ' active' : ''),
+          onclick: () => { state.view = v.key; save(); renderAll(); }
+        },
+          el('span', { class:'ico' }, v.icon),
+          el('span', {}, v.label),
+          count != null ? el('span', { class:'count' }, String(count)) : null,
+        )
+      );
+    }
+  }
+
+  function countForView(key) {
+    switch (key) {
+      case 'itinerary': return state.items.length;
+      case 'wishlist':  return state.wishlist.length;
+      case 'travelers': return state.travelers.length;
+      case 'documents': return state.items.filter(i => i.confirmation).length;
+      default: return null;
+    }
+  }
+
+  function renderViewTabs() {
+    const tabs = document.getElementById('view-tabs');
+    clear(tabs);
+    for (const v of VIEWS) {
+      const c = countForView(v.key);
+      tabs.append(
+        el('button', {
+          class: 'view-tab' + (state.view === v.key ? ' active' : ''),
+          onclick: () => { state.view = v.key; save(); renderAll(); },
+        },
+          el('span', {}, v.icon),
+          el('span', {}, v.label),
+          c != null ? el('span', { class:'pill' }, String(c)) : null,
+        )
+      );
+    }
+  }
+
+  function renderTripHeader() {
+    const titleEl = document.getElementById('trip-title');
+    if (titleEl.textContent !== state.trip.name) titleEl.textContent = state.trip.name;
+    titleEl.oninput = () => { state.trip.name = titleEl.textContent.trim() || 'Untitled trip'; save(); };
+
+    document.getElementById('cover-emoji').textContent = state.trip.emoji || '🗺️';
+    document.getElementById('cover-emoji').onclick = pickEmoji;
+
+    const startEl = document.getElementById('trip-start');
+    const endEl   = document.getElementById('trip-end');
+    startEl.value = state.trip.startDate || '';
+    endEl.value   = state.trip.endDate   || '';
+    startEl.onchange = () => { state.trip.startDate = startEl.value; save(); renderAll(); };
+    endEl.onchange   = () => { state.trip.endDate   = endEl.value;   save(); renderAll(); };
+
+    const nDays = daysBetween(state.trip.startDate, state.trip.endDate);
+    document.getElementById('duration-text').textContent = nDays ? `${nDays} day${nDays === 1 ? '' : 's'}` : '—';
+    document.getElementById('dest-count-text').textContent = `${state.destinations.length} stop${state.destinations.length === 1 ? '' : 's'}`;
+
+    // Destinations chips
+    const destEl = document.getElementById('destinations');
+    clear(destEl);
+    state.destinations.forEach((d, i) => {
+      destEl.append(
+        el('span', { class:'dest-chip' },
+          el('span', {}, '📍'),
+          el('span', {}, d.name),
+          i < state.destinations.length - 1 ? el('span', { class:'arrow' }, '→') : null,
+          el('button', { class:'x', title:'Remove', onclick: () => removeDest(d.id) }, '✕'),
+        )
+      );
+    });
+    destEl.append(
+      el('button', { class:'btn ghost sm', onclick: addDest }, '＋ Add destination')
+    );
+
+    // Travelers stack
+    const stack = document.getElementById('traveler-stack');
+    clear(stack);
+    state.travelers.forEach(t => {
+      stack.append(el('div', {
+        class:'avatar', title: t.name + ' — ' + (t.role || ''),
+        style:{ background: t.color }
+      }, initials(t.name)));
+    });
+    stack.append(el('button', { class:'avatar add', onclick: () => { state.view='travelers'; save(); renderAll(); }, title:'Manage travelers' }, '＋'));
+
+    // Summary
+    const summaryEl = document.getElementById('cover-summary');
+    if ((summaryEl.textContent || '') !== (state.trip.summary || '')) {
+      summaryEl.textContent = state.trip.summary || '';
+    }
+    summaryEl.dataset.empty = !state.trip.summary;
+    summaryEl.oninput = () => {
+      state.trip.summary = summaryEl.textContent.trim();
+      summaryEl.dataset.empty = !state.trip.summary;
+      save();
+    };
+  }
+
+  function pickEmoji() {
+    const choices = ['🗾','🌴','🏔️','🏝️','🗽','🗼','🌅','🍜','🏰','🏜️','🚂','✈️','⛺','🚐','🛶','🌋','🦒','🐠','🍷','🎒'];
+    const cur = state.trip.emoji;
+    const next = choices[(choices.indexOf(cur) + 1) % choices.length];
+    state.trip.emoji = next;
+    save(); renderTripHeader();
+  }
+
+  function addDest() {
+    const name = prompt('Destination name (e.g. "Osaka")');
+    if (!name) return;
+    state.destinations.push({ id: uid(), name: name.trim(), country: '' });
+    save(); renderAll();
+  }
+  function removeDest(id) {
+    state.destinations = state.destinations.filter(d => d.id !== id);
+    save(); renderAll();
+  }
+
+  // =====================================================
+  //  RENDER: itinerary
+  // =====================================================
+  function renderItinerary() {
+    const nDays = daysBetween(state.trip.startDate, state.trip.endDate) || 1;
+
+    // Day strip
+    const strip = document.getElementById('day-strip');
+    clear(strip);
+    for (let i = 0; i < nDays; i++) {
+      const d = addDays(state.trip.startDate, i);
+      const count = state.items.filter(it => it.dayIndex === i).length;
+      strip.append(
+        el('button', {
+          class: 'day-pill' + (state.selectedDay === i && !state.collapseDays ? ' active' : ''),
+          onclick: () => { state.selectedDay = i; state.collapseDays = false; save(); renderItinerary(); scrollToDay(i); },
+        },
+          el('div', { class:'day-pill-num' }, `Day ${i + 1}`),
+          el('div', { class:'day-pill-date' }, fmtDate(d, { day:'numeric', month:'short' })),
+          el('div', { class:'day-pill-sub' }, count ? `${count} item${count === 1 ? '' : 's'}` : 'Empty'),
+        )
+      );
+    }
+
+    // Day blocks (selected day only, or all when collapseDays)
+    const days = document.getElementById('itin-days');
+    clear(days);
+    const showAll = state.collapseDays;
+    const dayIndices = showAll ? [...Array(nDays).keys()] : [Math.min(state.selectedDay, nDays - 1)];
+
+    document.getElementById('btn-collapse-days').textContent = showAll ? 'Focus one day' : 'Show all days';
+
+    for (const i of dayIndices) {
+      const d = addDays(state.trip.startDate, i);
+      const dayItems = state.items
+        .filter(it => it.dayIndex === i)
+        .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
+
+      const block = el('div', { class:'day-block', id:`day-block-${i}` },
+        el('div', { class:'day-block-header' },
+          el('div', { class:'day-block-title' }, `Day ${i + 1}`),
+          el('div', { class:'day-block-date' }, fmtDate(d, { weekday:'long', month:'long', day:'numeric' })),
+          el('button', { class:'day-block-add', onclick: () => openItemModal(null, i) }, '＋ Add item'),
+        ),
+      );
+
+      if (dayItems.length === 0) {
+        block.append(
+          el('div', { class:'empty-day' },
+            el('div', {}, 'Nothing planned yet.'),
+            el('button', { onclick: () => openItemModal(null, i) }, 'Add the first thing'),
+          )
+        );
+      } else {
+        for (const it of dayItems) block.append(renderItem(it));
+      }
+      days.append(block);
+    }
+
+    renderDaySummary();
+    renderChecklist();
+    renderTips();
+  }
+
+  function scrollToDay(i) {
+    const block = document.getElementById(`day-block-${i}`);
+    if (block) block.scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+
+  function renderItem(it) {
+    const type = TYPE_BY[it.type] || TYPE_BY.note;
+    const splits = (it.splitWith || []).map(travelerById).filter(Boolean);
+    const meta = el('div', { class:'item-meta' });
+    if (it.location) meta.append(el('span', {}, '📍 ' + it.location));
+    if (it.confirmation) meta.append(el('span', { class:'dot' }), el('span', {}, 'Conf ' + it.confirmation));
+    if (splits.length) {
+      meta.append(el('span', { class:'dot' }));
+      const stack = el('span', { style:{ display:'inline-flex', alignItems:'center' } });
+      for (const t of splits) {
+        stack.append(el('span', { class:'traveler-mini', title:t.name, style:{ background: t.color }}, initials(t.name)));
+      }
+      meta.append(stack);
+    }
+
+    const timeBlock = it.startTime
+      ? el('div', { class:'item-time' },
+          el('strong', {}, it.startTime),
+          it.endTime ? el('div', {}, it.endTime) : null,
+        )
+      : el('div', { class:'item-time muted' }, '—');
+
+    return el('div', { class:'item ' + it.type, ondblclick: () => openItemModal(it) },
+      timeBlock,
+      el('div', { style:{ display:'flex', gap:'12px', minWidth:0 }},
+        el('div', { class:'item-icon' }, type.icon),
+        el('div', { class:'item-body' },
+          el('div', { class:'item-title' }, it.title || '(untitled)'),
+          meta,
+        ),
+      ),
+      el('div', { class:'item-end' },
+        it.cost ? el('span', { class:'item-cost' }, fmtMoney(it.cost)) : null,
+        el('div', { class:'item-actions' },
+          el('button', { class:'icon-btn', title:'Edit',  onclick: () => openItemModal(it) }, '✎'),
+          el('button', { class:'icon-btn danger', title:'Delete', onclick: () => deleteItem(it.id) }, '🗑'),
+        ),
+      ),
+    );
+  }
+
+  function renderDaySummary() {
+    const out = document.getElementById('day-summary');
+    clear(out);
+    const i = Math.min(state.selectedDay, daysBetween(state.trip.startDate, state.trip.endDate) - 1);
+    const day = state.items.filter(it => it.dayIndex === i);
+    if (day.length === 0) {
+      out.append(el('div', { class:'muted' }, 'Nothing scheduled. Click a time block on the timeline or hit ＋ Add to itinerary.'));
+      return;
+    }
+    const totals = {};
+    day.forEach(it => { totals[it.type] = (totals[it.type] || 0) + (it.cost || 0); });
+    const cost = day.reduce((s, it) => s + (it.cost || 0), 0);
+
+    for (const t of ITEM_TYPES) {
+      if (!totals[t.key]) continue;
+      out.append(el('div', { class:'day-summary-row' },
+        el('span', {}, `${t.icon} ${t.label}`),
+        el('span', {}, fmtMoney(totals[t.key])),
+      ));
+    }
+    out.append(el('div', { class:'day-summary-row', style:{ fontWeight:600 }},
+      el('span', {}, 'Day total'),
+      el('span', {}, fmtMoney(cost)),
+    ));
+  }
+
+  function renderChecklist() {
+    const out = document.getElementById('checklist');
+    clear(out);
+    state.checklist.forEach(c => {
+      out.append(
+        el('div', { class:'checklist-item' },
+          el('input', { type:'checkbox', id:`chk-${c.id}`, checked: c.done, onchange: e => { c.done = e.target.checked; save(); }}),
+          el('label', { for:`chk-${c.id}` }, c.text),
+          el('button', { onclick: () => { state.checklist = state.checklist.filter(x => x.id !== c.id); save(); renderChecklist(); }}, '✕'),
+        )
+      );
+    });
+    document.getElementById('checklist-add').onclick = () => {
+      const inp = document.getElementById('checklist-input');
+      if (!inp.value.trim()) return;
+      state.checklist.push({ id: uid(), text: inp.value.trim(), done: false });
+      inp.value = '';
+      save(); renderChecklist();
+    };
+    document.getElementById('checklist-input').onkeydown = e => {
+      if (e.key === 'Enter') document.getElementById('checklist-add').click();
+    };
+  }
+
+  function renderTips() {
+    const out = document.getElementById('tips-text');
+    const tips = [
+      'Average meal cost is auto-rolled into the budget when you set a per-item cost.',
+      'Use the Wishlist tab to triage ideas before committing them to a day.',
+      'Drag-and-drop reordering is on the roadmap — for now, edit times to re-sort.',
+    ];
+    out.textContent = tips[Math.floor(Math.random() * tips.length)];
+  }
+
+  // =====================================================
+  //  RENDER: map
+  // =====================================================
+  function renderMap() {
+    const route = document.getElementById('map-route');
+    clear(route);
+    state.destinations.forEach((d, i) => {
+      const itemsAt = state.items.filter(it => (it.location || '').toLowerCase().includes(d.name.toLowerCase()));
+      const stop = el('div', { class:'map-stop' },
+        el('div', { class:'map-pin-col' },
+          el('div', { class:'map-pin' }, String(i + 1)),
+          i < state.destinations.length - 1 ? el('div', { class:'map-line' }) : null,
+        ),
+        el('div', { class:'map-card' },
+          el('div', { class:'map-card-title' }, d.name),
+          el('div', { class:'map-card-meta' },
+            d.country ? d.country + ' · ' : '',
+            itemsAt.length ? `${itemsAt.length} planned item${itemsAt.length === 1 ? '' : 's'}` : 'No items linked yet',
+          ),
+        ),
+      );
+      route.append(stop);
+    });
+    if (state.destinations.length === 0) {
+      route.append(el('div', { class:'muted', style:{padding:'40px', textAlign:'center'} }, 'No destinations yet. Add one above.'));
+    }
+
+    // flow
+    const flow = document.getElementById('map-flow');
+    clear(flow);
+    const sorted = [...state.items].sort((a, b) => (a.dayIndex - b.dayIndex) || (a.startTime || '').localeCompare(b.startTime || ''));
+    const flowItems = sorted.filter(it => it.type === 'flight' || it.type === 'transport' || it.type === 'lodging').slice(0, 8);
+    if (flowItems.length === 0) flow.append(el('div', { class:'muted' }, 'Add flights, transports, and lodging to see your trip flow.'));
+    flowItems.forEach(it => {
+      const t = TYPE_BY[it.type];
+      flow.append(
+        el('div', { class:'day-summary-row' },
+          el('span', {}, `${t.icon} ${it.title}`),
+          el('span', { class:'muted' }, `Day ${it.dayIndex + 1}`),
+        )
+      );
+    });
+
+    // pinned
+    const pinned = document.getElementById('map-pinned');
+    pinned.textContent = state.wishlist.length ? `${state.wishlist.length} ideas saved across the trip — see the Wishlist tab.` : 'No pinned places yet.';
+  }
+
+  // =====================================================
+  //  RENDER: wishlist
+  // =====================================================
+  function renderWishlist() {
+    const grid = document.getElementById('wishlist-grid');
+    clear(grid);
+    state.wishlist.forEach(w => {
+      const t = TYPE_BY[w.type] || TYPE_BY.activity;
+      const tagColor = `color: ${t.color === 'var(--c-flight)' ? '#1e40af' : '#fff'}; background: ${t.color}; ${t.color === 'var(--c-flight)' ? 'background: #DBEAFE; color: #1E40AF;' : ''}`;
+      const card = el('div', { class:'wish-card' },
+        el('div', { class:'wish-card-top' },
+          el('span', { class:'wish-tag', style: tagColorBgFor(w.type) }, t.label),
+        ),
+        el('h4', {}, t.icon + ' ' + w.title),
+        el('div', { class:'wish-loc' }, w.location || ''),
+        w.notes ? el('div', { class:'wish-notes' }, w.notes) : null,
+        el('div', { class:'wish-actions' },
+          el('div', { class:'wish-votes' },
+            ...(w.votes || []).map(id => {
+              const t = travelerById(id);
+              return t ? el('span', { class:'wish-vote', style:{ background: t.color }, title:t.name }, initials(t.name)) : null;
+            }),
+            el('button', { class:'wish-vote-add', onclick: () => voteWish(w.id) }, '+ vote'),
+          ),
+          el('button', { class:'btn sm', onclick: () => promoteWish(w) }, 'Promote →'),
+          el('button', { class:'icon-btn danger', onclick: () => { state.wishlist = state.wishlist.filter(x => x.id !== w.id); save(); renderAll(); }}, '🗑'),
+        ),
+      );
+      grid.append(card);
+    });
+    if (state.wishlist.length === 0) {
+      grid.append(el('div', { class:'muted', style:{ padding:'30px', textAlign:'center', gridColumn:'1 / -1' }},
+        'No ideas yet. Click "+ Add idea" to start your shortlist.'));
+    }
+  }
+
+  function tagColorBgFor(typeKey) {
+    const map = {
+      flight:    'background: #DBEAFE; color: #1E40AF;',
+      lodging:   'background: #EDE9FE; color: #5B21B6;',
+      transport: 'background: #E2E8F0; color: #334155;',
+      activity:  'background: #DCFCE7; color: #166534;',
+      food:      'background: #FFEDD5; color: #9A3412;',
+      note:      'background: #CCFBF1; color: #115E59;',
+    };
+    return map[typeKey] || map.note;
+  }
+
+  function voteWish(id) {
+    const w = state.wishlist.find(x => x.id === id);
+    if (!w) return;
+    // pick a traveler not yet voted
+    const pending = state.travelers.find(t => !(w.votes || []).includes(t.id));
+    if (!pending) { showToast('Everyone already voted.'); return; }
+    w.votes = [...(w.votes || []), pending.id];
+    save(); renderWishlist();
+  }
+
+  function promoteWish(w) {
+    const dayIdx = Math.min(state.selectedDay, daysBetween(state.trip.startDate, state.trip.endDate) - 1);
+    state.items.push({
+      id: uid(), dayIndex: Math.max(0, dayIdx), type: w.type,
+      title: w.title, location: w.location || '',
+      startTime: '', endTime: '', cost: 0, paidBy: '', splitWith: state.travelers.map(t => t.id),
+      confirmation: '', notes: w.notes || '',
+    });
+    state.wishlist = state.wishlist.filter(x => x.id !== w.id);
+    save(); showToast('Promoted to itinerary');
+    renderAll();
+  }
+
+  // =====================================================
+  //  RENDER: budget
+  // =====================================================
+  function renderBudget() {
+    const total = state.items.reduce((s, it) => s + (it.cost || 0), 0);
+    document.getElementById('budget-total').textContent = fmtMoney(total);
+    const perPerson = state.travelers.length ? total / state.travelers.length : total;
+    document.getElementById('budget-per-person').textContent = `${fmtMoney(perPerson)} per traveler (even split)`;
+
+    const cats = document.getElementById('budget-cats');
+    clear(cats);
+    for (const t of ITEM_TYPES) {
+      const sum = state.items.filter(it => it.type === t.key).reduce((s, it) => s + (it.cost || 0), 0);
+      const pct = total ? (sum / total) * 100 : 0;
+      cats.append(
+        el('div', { class:'cat-bar' },
+          el('div', { class:'cat-bar-row' },
+            el('div', { class:'left' }, el('span', {}, t.icon), el('span', {}, t.label)),
+            el('div', {}, fmtMoney(sum) + ' · ' + pct.toFixed(0) + '%'),
+          ),
+          el('div', { class:'cat-bar-track' },
+            el('div', { class:'cat-bar-fill', style:{ width: pct + '%', background: t.color } }),
+          ),
+        )
+      );
+    }
+
+    // Splits
+    const split = document.getElementById('budget-split');
+    clear(split);
+    const balances = computeBalances();
+    state.travelers.forEach(t => {
+      const v = balances[t.id] || 0;
+      split.append(
+        el('div', { class:'split-row' },
+          el('div', { class:'split-name' },
+            el('span', { class:'avatar', style:{ background:t.color, width:'26px', height:'26px', fontSize:'11px', borderWidth:0, boxShadow:'none', margin:0 }}, initials(t.name)),
+            el('span', {}, t.name),
+          ),
+          v > 0
+            ? el('span', { class:'split-amt get' }, '+' + fmtMoney(v) + ' to receive')
+            : v < 0
+              ? el('span', { class:'split-amt owe' }, fmtMoney(Math.abs(v)) + ' owed')
+              : el('span', { class:'split-amt' }, 'Even'),
+        )
+      );
+    });
+  }
+
+  function computeBalances() {
+    // For each item: payer paid `cost`. It's split equally among splitWith (or just payer if none).
+    // Each splitter "owes" cost / N to payer.
+    const balances = Object.fromEntries(state.travelers.map(t => [t.id, 0]));
+    for (const it of state.items) {
+      if (!it.cost || !it.paidBy) continue;
+      const splitters = (it.splitWith && it.splitWith.length) ? it.splitWith : [it.paidBy];
+      const share = it.cost / splitters.length;
+      for (const sid of splitters) {
+        if (!(sid in balances)) continue;
+        balances[sid] -= share;
+      }
+      if (it.paidBy in balances) balances[it.paidBy] += it.cost;
+    }
+    // round to whole dollars for display
+    for (const k of Object.keys(balances)) balances[k] = Math.round(balances[k]);
+    return balances;
+  }
+
+  // =====================================================
+  //  RENDER: travelers
+  // =====================================================
+  function renderTravelers() {
+    const grid = document.getElementById('traveler-grid');
+    clear(grid);
+    state.travelers.forEach(t => {
+      grid.append(
+        el('div', { class:'traveler-card' },
+          el('div', { class:'avatar', style:{ background: t.color }}, initials(t.name)),
+          el('div', { class:'traveler-info' },
+            el('div', { class:'traveler-name' }, t.name),
+            el('div', { class:'traveler-role' }, t.role || ''),
+            t.email ? el('div', { class:'traveler-detail' }, el('strong', {}, '✉️ '), t.email) : null,
+            t.notes ? el('div', { class:'traveler-detail' }, el('strong', {}, '📋 '), t.notes) : null,
+            el('div', { style:{ display:'flex', gap:'6px', marginTop:'10px' }},
+              el('button', { class:'btn sm', onclick: () => editTraveler(t) }, 'Edit'),
+              el('button', { class:'btn sm danger', onclick: () => removeTraveler(t.id) }, 'Remove'),
+            ),
+          ),
+        )
+      );
+    });
+    if (state.travelers.length === 0) {
+      grid.append(el('div', { class:'muted', style:{ gridColumn:'1 / -1', textAlign:'center', padding:'30px' }},
+        'No travelers yet. Add the first one to start splitting costs.'));
+    }
+  }
+
+  function editTraveler(t) {
+    const name = prompt('Name', t.name);
+    if (name == null) return;
+    t.name = name.trim() || t.name;
+    const role = prompt('Role / how they fit in (optional)', t.role || '');
+    if (role != null) t.role = role.trim();
+    const notes = prompt('Anything to remember about them? (allergies, prefs)', t.notes || '');
+    if (notes != null) t.notes = notes.trim();
+    save(); renderAll();
+  }
+  function removeTraveler(id) {
+    if (!confirm('Remove traveler? They will be unassigned from items.')) return;
+    state.travelers = state.travelers.filter(t => t.id !== id);
+    state.items.forEach(it => {
+      it.splitWith = (it.splitWith || []).filter(x => x !== id);
+      if (it.paidBy === id) it.paidBy = '';
+    });
+    save(); renderAll();
+  }
+
+  // =====================================================
+  //  RENDER: documents
+  // =====================================================
+  function renderDocuments() {
+    const list = document.getElementById('doc-list');
+    clear(list);
+    list.append(
+      el('div', { class:'doc-row head' },
+        el('div', {}, ''),
+        el('div', {}, 'Reservation'),
+        el('div', {}, 'Day'),
+        el('div', {}, 'Confirmation'),
+        el('div', {}, ''),
+      ),
+    );
+    const docs = state.items.filter(it => it.confirmation);
+    if (docs.length === 0) {
+      list.append(el('div', { class:'doc-row' },
+        el('div', {}),
+        el('div', { class:'muted', style:{ gridColumn:'2 / span 4', padding:'10px 0' }},
+          'No reservations yet. Add a confirmation number to any flight, hotel, or transport item to see it here.'),
+      ));
+    }
+    docs.forEach(it => {
+      const t = TYPE_BY[it.type];
+      list.append(
+        el('div', { class:'doc-row' },
+          el('div', { class:'doc-icon', style:{ background: t.color }}, t.icon),
+          el('div', {}, el('div', { style:{ fontWeight:600 }}, it.title), el('div', { class:'muted' }, it.location || '')),
+          el('div', {}, `Day ${it.dayIndex + 1}`),
+          el('div', {}, el('code', {}, it.confirmation)),
+          el('div', {},
+            el('button', { class:'btn sm', onclick: () => openItemModal(it) }, 'Open'),
+          ),
+        )
+      );
+    });
+  }
+
+  // =====================================================
+  //  ITEM MODAL
+  // =====================================================
+  let modalDraft = null;
+  function openItemModal(existing, defaultDay = 0) {
+    const isNew = !existing;
+    modalDraft = existing
+      ? JSON.parse(JSON.stringify(existing))
+      : { id: uid(), dayIndex: defaultDay, type:'activity', title:'', location:'', startTime:'', endTime:'', cost: 0, paidBy: state.travelers[0]?.id || '', splitWith: state.travelers.map(t => t.id), confirmation:'', notes:'' };
+
+    document.getElementById('modal-title').textContent = isNew ? 'Add to itinerary' : 'Edit item';
+    const body = document.getElementById('modal-body');
+    clear(body);
+
+    // Type picker
+    const typePicker = el('div', { class:'type-picker' });
+    ITEM_TYPES.forEach(t => {
+      typePicker.append(
+        el('button', {
+          class:'type-pick' + (modalDraft.type === t.key ? ' active' : ''),
+          onclick: () => { modalDraft.type = t.key; openItemModal(modalDraft, defaultDay); },
+        },
+          el('span', { class:'ico' }, t.icon),
+          el('span', {}, t.label),
+        )
+      );
+    });
+    body.append(el('div', { class:'field' }, el('label', {}, 'Type'), typePicker));
+
+    // Title
+    const titleInp = el('input', { type:'text', value: modalDraft.title || '', placeholder:'e.g. Sunrise hike at Kiyomizu' });
+    titleInp.addEventListener('input', () => modalDraft.title = titleInp.value);
+    body.append(el('div', { class:'field' }, el('label', {}, 'Title'), titleInp));
+
+    // Location
+    const locInp = el('input', { type:'text', value: modalDraft.location || '', placeholder:'Where?' });
+    locInp.addEventListener('input', () => modalDraft.location = locInp.value);
+    body.append(el('div', { class:'field' }, el('label', {}, 'Location'), locInp));
+
+    // Day + times
+    const nDays = daysBetween(state.trip.startDate, state.trip.endDate) || 1;
+    const daySel = el('select', {});
+    for (let i = 0; i < nDays; i++) {
+      const d = addDays(state.trip.startDate, i);
+      const o = el('option', { value: i }, `Day ${i + 1} · ${fmtDate(d, { weekday:'short', month:'short', day:'numeric' })}`);
+      if (i === modalDraft.dayIndex) o.selected = true;
+      daySel.append(o);
+    }
+    daySel.addEventListener('change', () => modalDraft.dayIndex = +daySel.value);
+    const startInp = el('input', { type:'time', value: modalDraft.startTime || '' });
+    startInp.addEventListener('input', () => modalDraft.startTime = startInp.value);
+    const endInp = el('input', { type:'time', value: modalDraft.endTime || '' });
+    endInp.addEventListener('input', () => modalDraft.endTime = endInp.value);
+
+    body.append(
+      el('div', { class:'field' }, el('label', {}, 'Day'), daySel),
+      el('div', { class:'field-row' },
+        el('div', { class:'field' }, el('label', {}, 'Starts'), startInp),
+        el('div', { class:'field' }, el('label', {}, 'Ends'), endInp),
+      ),
+    );
+
+    // Cost + paidBy
+    const costInp = el('input', { type:'number', min:'0', step:'1', value: modalDraft.cost || 0 });
+    costInp.addEventListener('input', () => modalDraft.cost = +costInp.value || 0);
+    const paySel = el('select', {});
+    paySel.append(el('option', { value:'' }, '— No one yet —'));
+    state.travelers.forEach(t => {
+      const o = el('option', { value: t.id }, t.name);
+      if (t.id === modalDraft.paidBy) o.selected = true;
+      paySel.append(o);
+    });
+    paySel.addEventListener('change', () => modalDraft.paidBy = paySel.value);
+    body.append(
+      el('div', { class:'field-row' },
+        el('div', { class:'field' }, el('label', {}, 'Cost (USD)'), costInp),
+        el('div', { class:'field' }, el('label', {}, 'Paid by'), paySel),
+      ),
+    );
+
+    // Split with
+    const split = el('div', { class:'traveler-pick' });
+    state.travelers.forEach(t => {
+      const checked = (modalDraft.splitWith || []).includes(t.id);
+      const lbl = el('label', { class: checked ? 'checked' : '' },
+        el('input', { type:'checkbox' }),
+        el('span', { class:'avatar', style:{ background:t.color }}, initials(t.name)),
+        el('span', {}, t.name.split(' ')[0]),
+      );
+      const cb = lbl.querySelector('input');
+      cb.checked = checked;
+      cb.addEventListener('change', () => {
+        if (cb.checked) modalDraft.splitWith = [...(modalDraft.splitWith || []), t.id];
+        else modalDraft.splitWith = (modalDraft.splitWith || []).filter(x => x !== t.id);
+        lbl.classList.toggle('checked', cb.checked);
+      });
+      split.append(lbl);
+    });
+    body.append(el('div', { class:'field' }, el('label', {}, 'Split with'), split));
+
+    // Confirmation
+    const confInp = el('input', { type:'text', value: modalDraft.confirmation || '', placeholder:'e.g. ANA-K9PQ2' });
+    confInp.addEventListener('input', () => modalDraft.confirmation = confInp.value);
+    body.append(el('div', { class:'field' }, el('label', {}, 'Confirmation #'), confInp));
+
+    // Notes
+    const notesInp = el('textarea', { rows:'3', placeholder:'Anything to remember…' }, modalDraft.notes || '');
+    notesInp.addEventListener('input', () => modalDraft.notes = notesInp.value);
+    body.append(el('div', { class:'field' }, el('label', {}, 'Notes'), notesInp));
+
+    // Footer
+    const foot = document.getElementById('modal-foot');
+    clear(foot);
+    if (!isNew) foot.append(el('button', { class:'btn danger', onclick: () => { deleteItem(modalDraft.id); closeModal(); }}, 'Delete'));
+    foot.append(
+      el('div', { style:{ flex:1 }}),
+      el('button', { class:'btn', onclick: closeModal }, 'Cancel'),
+      el('button', { class:'btn primary', onclick: saveModal }, isNew ? 'Add to trip' : 'Save'),
+    );
+
+    const m = document.getElementById('modal');
+    if (!m.open) m.showModal();
+    setTimeout(() => titleInp.focus(), 50);
+  }
+
+  function saveModal() {
+    if (!modalDraft) return;
+    const idx = state.items.findIndex(x => x.id === modalDraft.id);
+    if (idx >= 0) state.items[idx] = modalDraft;
+    else state.items.push(modalDraft);
+    save();
+    closeModal();
+    showToast('Saved');
+    renderAll();
+  }
+  function closeModal() {
+    const m = document.getElementById('modal');
+    if (m.open) m.close();
+    modalDraft = null;
+  }
+  function deleteItem(id) {
+    state.items = state.items.filter(x => x.id !== id);
+    save(); renderAll();
+  }
+
+  // =====================================================
+  //  WISHLIST add via prompt
+  // =====================================================
+  function addWishViaPrompt() {
+    const title = prompt('Idea (e.g. "Try kaiseki at Kikunoi")');
+    if (!title) return;
+    const location = prompt('Where? (optional)') || '';
+    state.wishlist.push({ id: uid(), type:'activity', title: title.trim(), location: location.trim(), notes: '', votes: [] });
+    save(); renderAll();
+  }
+
+  function addTravelerViaPrompt() {
+    const name = prompt('Traveler name');
+    if (!name) return;
+    const role = prompt('Role (optional, e.g. "Photographer")') || '';
+    const usedColors = new Set(state.travelers.map(t => t.color));
+    const color = DEFAULT_TRAVELER_COLORS.find(c => !usedColors.has(c)) || DEFAULT_TRAVELER_COLORS[state.travelers.length % DEFAULT_TRAVELER_COLORS.length];
+    state.travelers.push({ id: uid(), name: name.trim(), role: role.trim(), email:'', color, notes:'' });
+    save(); renderAll();
+  }
+
+  function addDocViaPrompt() {
+    const title = prompt('What is this reservation for? (e.g. "Hotel — Park Hyatt")');
+    if (!title) return;
+    const conf = prompt('Confirmation number');
+    if (!conf) return;
+    const dayIdx = Math.min(state.selectedDay, daysBetween(state.trip.startDate, state.trip.endDate) - 1);
+    state.items.push({
+      id: uid(), dayIndex: Math.max(0, dayIdx),
+      type:'lodging', title: title.trim(), location:'',
+      startTime:'', endTime:'', cost: 0, paidBy: state.travelers[0]?.id || '',
+      splitWith: state.travelers.map(t => t.id),
+      confirmation: conf.trim(), notes:'',
+    });
+    save(); renderAll(); showToast('Added to documents');
+  }
+
+  // =====================================================
+  //  VIEW SWITCHING
+  // =====================================================
+  function showView(key) {
+    state.view = key;
+    save();
+    document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+    document.getElementById('view-' + key).classList.remove('hidden');
+    renderViewTabs();
+    renderSidebarNav();
+    if (key === 'itinerary')  renderItinerary();
+    if (key === 'map')        renderMap();
+    if (key === 'wishlist')   renderWishlist();
+    if (key === 'budget')     renderBudget();
+    if (key === 'travelers')  renderTravelers();
+    if (key === 'documents')  renderDocuments();
+  }
+
+  function renderAll() {
+    renderTripHeader();
+    renderSidebarNav();
+    renderViewTabs();
+    showView(state.view);
+  }
+
+  // =====================================================
+  //  WIRING
+  // =====================================================
+  document.getElementById('btn-add-item').onclick = () => openItemModal(null, state.selectedDay);
+  document.getElementById('btn-add-dest').onclick = addDest;
+  document.getElementById('btn-add-wish').onclick = addWishViaPrompt;
+  document.getElementById('btn-add-traveler').onclick = addTravelerViaPrompt;
+  document.getElementById('btn-add-doc').onclick = addDocViaPrompt;
+  document.getElementById('btn-collapse-days').onclick = () => {
+    state.collapseDays = !state.collapseDays; save(); renderItinerary();
+  };
+  document.getElementById('modal-close').onclick = closeModal;
+  document.getElementById('modal').addEventListener('click', e => {
+    if (e.target.id === 'modal') closeModal();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+    if (document.activeElement && document.activeElement.isContentEditable) return;
+    if (e.key === 'n' || e.key === 'N') { e.preventDefault(); openItemModal(null, state.selectedDay); }
+    if (e.key === 'Escape') closeModal();
+    if (/^[1-6]$/.test(e.key)) {
+      const v = VIEWS[parseInt(e.key, 10) - 1];
+      if (v) showView(v.key);
+    }
+  });
+
+  // First render
+  renderAll();
+  </script>
+</body>
+</html>
